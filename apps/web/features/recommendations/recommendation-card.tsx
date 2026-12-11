@@ -21,7 +21,7 @@ import { approveCard, invalidateCards, recommendationQueries, rejectCard, saveEd
 import { EditActions } from "./edit-actions";
 
 export const ACTION_VERB: Record<string, string> = {
-  transfer: "Send", buy: "Buy", expedite: "Expedite", reroute: "Reroute", reallocate: "Move", call_customer: "Call", delay_order: "Delay", split_order: "Split",
+  transfer: "Send", buy: "Buy", expedite: "Expedite", reroute: "Reroute", reallocate: "Move", call_customer: "Call", delay_order: "Delay", split_order: "Split", check_stock: "Check stock",
 };
 export const ROLE_LABEL: Record<string, string> = {
   manager: "manager", purchasing: "purchasing", warehouse_supervisor: "supervisor", driver: "driver", shop_staff: "shop staff",
@@ -34,7 +34,7 @@ export function toInput(a: CardAction): PlanActionInput {
   return {
     id: a.id, type: a.type, optionId: a.optionId ?? null, shipmentId: a.shipmentId ?? null, productId: a.productId, units: a.units,
     fromLocationId: a.fromLocationId ?? null, toLocationId: a.toLocationId, forOrderIds: a.forOrderIds, assigneeId: a.assigneeId ?? null,
-    instructions: a.instructions ?? null, eta: a.type === "call_customer" || a.type === "delay_order" || a.type === "split_order" ? a.eta : null,
+    instructions: a.instructions ?? null, eta: a.type === "call_customer" || a.type === "check_stock" || a.type === "delay_order" || a.type === "split_order" ? a.eta : null,
   };
 }
 
@@ -49,6 +49,7 @@ function lostLine(r: RecommendationView["impact"]["lost"][number]) {
 
 export function ActionRow({ action, index, call, showTask }: { action: CardAction; index: number; call?: string | null; showTask: boolean }) {
   const isCall = action.type === "call_customer";
+  const isCheck = action.type === "check_stock";
   const who = action.assigneeName ? `${action.assigneeName} (${ROLE_LABEL[action.assigneeRole ?? ""] ?? action.assigneeRole})` : "Unassigned";
   return (
     <li className="flex gap-3 py-2.5" data-testid="action-row" data-action-type={action.type}>
@@ -58,14 +59,15 @@ export function ActionRow({ action, index, call, showTask }: { action: CardActio
           <span className="text-[13.5px] font-medium">
             {isCall
               ? `Call ${action.orders.map(o => o.customerName).join(", ")} about ${action.forOrderIds.join(", ")}`
+              : isCheck ? "Check stock"
               : `${ACTION_VERB[action.type] ?? action.type} ${action.units} units`}
             {!isCall ? <span className="font-normal text-muted-foreground"> {action.fromName ? `${action.fromName} → ` : ""}{action.toName}</span> : null}
           </span>
-          {!isCall ? <span className="text-[12.5px] text-muted-foreground tabular-nums">by {action.etaLabel}</span> : null}
+          {!isCall && !isCheck ? <span className="text-[12.5px] text-muted-foreground tabular-nums">by {action.etaLabel}</span> : null}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 text-[12.5px] text-muted-foreground">
           <span>
-            {!isCall && action.forOrderIds.length ? `for ${action.forOrderIds.join(", ")} · ` : ""}
+            {!isCall && !isCheck && action.forOrderIds.length ? `for ${action.forOrderIds.join(", ")} · ` : ""}
             {who}
           </span>
           <span className="flex items-center gap-2">
@@ -74,7 +76,7 @@ export function ActionRow({ action, index, call, showTask }: { action: CardActio
                 {action.task.id} · {action.task.status.replace("_", " ")}
               </Badge>
             ) : null}
-            {!isCall ? <span className="tabular-nums text-foreground/80">{rupees(action.cost)}</span> : null}
+            {!isCall && !isCheck ? <span className="tabular-nums text-foreground/80">{rupees(action.cost)}</span> : null}
           </span>
         </div>
         {showTask && action.task?.blockedReason ? <p className="text-[12.5px] text-danger">Can&apos;t do it: &ldquo;{action.task.blockedReason}&rdquo;</p> : null}

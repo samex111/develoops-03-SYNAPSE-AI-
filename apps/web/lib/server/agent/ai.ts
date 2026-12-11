@@ -43,3 +43,25 @@ export function modelLabel(ref: string | null): string {
     .replace(/-/g, " ")
     .trim();
 }
+
+/** The models the chat composer offers: the hosted planner model, and a local one when `AI_MODEL_LOCAL` is set. */
+export type ChatModelId = "cloud" | "local";
+export interface ChatModelOption {
+  id: ChatModelId;
+  label: string;
+  ref: string;
+}
+
+export function chatModels(): ChatModelOption[] {
+  const list: ChatModelOption[] = [];
+  const cloud = modelRef("agent");
+  if (cloud) list.push({ id: "cloud", label: isFakeAi() ? "Offline model" : modelLabel(cloud), ref: cloud });
+  const local = process.env.AI_MODEL_LOCAL?.trim();
+  if (local) list.push({ id: "local", label: `${modelLabel(local)} (local)`, ref: local });
+  return list;
+}
+
+/** The model ref for a composer choice, or null when that choice is not set up. Clients never send a ref. */
+export function resolveChatModel(id: ChatModelId | undefined): string | null {
+  return chatModels().find(m => m.id === (id ?? "cloud"))?.ref ?? null;
+}

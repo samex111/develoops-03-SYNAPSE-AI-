@@ -43,7 +43,7 @@ export function WorkspacePage() {
           <ChatWorkspace key={conversationId} conversationId={conversationId} />
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <NewChatHome onStart={start} modelLabel={config.data?.modelLabel ?? null} />
+            <NewChatHome onStart={start} modelLabel={config.data?.modelLabel ?? null} models={config.data?.models} />
           </div>
         )
       }

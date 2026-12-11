@@ -33,6 +33,17 @@ export interface ChatArtifact {
   createdAt: string;
 }
 
+export interface ChatModelChoice {
+  id: "cloud" | "local";
+  label: string;
+}
+
+export interface ChatConfig {
+  modelLabel: string;
+  offline: boolean;
+  models: ChatModelChoice[];
+}
+
 export const chatKeys = {
   all: ["chat"] as const,
   list: () => [...chatKeys.all, "list"] as const,
@@ -50,7 +61,7 @@ export const chatQueries = {
     }),
   /** Chart and table data is immutable once stored. */
   artifact: (id: string) => queryOptions({ queryKey: chatKeys.artifact(id), queryFn: () => apiFetch<ChatArtifact>(`/api/chat/artifacts/${id}`), staleTime: Infinity }),
-  config: () => queryOptions({ queryKey: chatKeys.config(), queryFn: () => apiFetch<{ modelLabel: string; offline: boolean }>("/api/chat/config"), staleTime: 5 * 60_000 }),
+  config: () => queryOptions({ queryKey: chatKeys.config(), queryFn: () => apiFetch<ChatConfig>("/api/chat/config"), staleTime: 5 * 60_000 }),
 };
 
 export function createConversation(body: { title?: string; disruptionId?: string } = {}) {

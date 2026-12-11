@@ -52,7 +52,7 @@ Every tool is defined once with `defineTool(name, { description, step, run, toMo
 | `suggest_follow_ups` | — | `{ suggestions: string[≤3] }` | Chips under the reply (nao pattern) | Yes, if the step has text |
 | `propose_import_mapping` | Matching your columns | `{ importId, target, mapping: Record<csvHeader, field> }` | Card with preview; user confirms in UI | Yes |
 
-`PlanActionInput`: `{ type, optionId?, shipmentId?, units, toLocationId, forOrderIds, assigneeId?, instructions? }`. The server fills `eta`, `cost`, `productId`, `fromLocationId`/`supplierId` from the option, and picks a default assignee (on-shift supervisor at the source warehouse for transfers, purchasing for `buy`, the vehicle's driver for `reroute`, the location's shop staff for `call_customer`) when none is given.
+`PlanActionInput`: `{ type, optionId?, shipmentId?, units, toLocationId, forOrderIds, assigneeId?, instructions? }`. The server fills `eta`, `cost`, `productId`, `fromLocationId`/`supplierId` from the option, and picks a default assignee (on-shift supervisor at the source warehouse for transfers, purchasing for `buy`, the vehicle's driver for `reroute`, the location's shop staff for `call_customer`; the warehouse supervisor or shop staff at the location for `check_stock`, which has no units or cost) when none is given.
 
 ## Message tools (drafts only)
 

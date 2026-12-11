@@ -14,7 +14,7 @@ import { conversations, eq, getDb, loadOpsData, messages, type Db } from "@sto/d
 import type { ChatEventName, MessagePart, OpsData } from "@sto/shared";
 import { conflict } from "@/lib/http";
 import type { SessionEmployee } from "@/lib/server/session";
-import { appProvider, modelRef } from "./ai";
+import { appProvider, modelRef, resolveChatModel, type ChatModelId } from "./ai";
 import { buildPlannerContext, renderPlannerContext } from "./context";
 import { recordAgentRun } from "./observability";
 import { listMessages, STREAM_HEARTBEAT_MS, titleFrom, touchStream, type ConversationRow, type MessageRow } from "./repository";
@@ -33,6 +33,8 @@ export interface TurnInput {
   trigger?: TurnTrigger;
   /** When the message answers a clarification card. */
   answersCardId?: string | null;
+  /** The composer's model choice (default: the hosted planner model). "local" never falls back to a hosted model. */
+  modelId?: ChatModelId;
   emit: (event: ChatEventName, data: unknown) => void;
   signal: AbortSignal;
   db?: Db;
@@ -73,8 +75,9 @@ export async function runPlannerTurn(input: TurnInput): Promise<TurnResult> {
     if (!asked || answered) throw conflict("This question is no longer open or was already answered.");
   }
 
-  let agentModel = modelRef("agent");
-  if (!agentModel) throw new Error("AI_MODEL_AGENT is not set (see .env.example).");
+  const isLocal = input.modelId === "local";
+  let agentModel = isLocal ? resolveChatModel("local") : modelRef("agent");
+  if (!agentModel) throw new Error(isLocal ? "AI_MODEL_LOCAL is not set (see .env.example)." : "AI_MODEL_AGENT is not set (see .env.example).");
 
   // 1. Save the pair.
   const { userMsg, assistantMsg } = await db.transaction(async tx => {
@@ -133,7 +136,7 @@ export async function runPlannerTurn(input: TurnInput): Promise<TurnResult> {
     dataVersion = ops.settings.dataVersion;
     const history = storedHistory;
     const summary = await conversationSummary(
-      { db, provider, fastModel: modelRef("fast"), employeeId: employee?.id ?? null },
+      { db, provider, fastModel: isLocal ? agentModel : modelRef("fast"), employeeId: employee?.id ?? null },
       conversation,
       history.map(m => ({ role: m.role, content: m.content })),
       signal,
@@ -235,7 +238,7 @@ export async function runPlannerTurn(input: TurnInput): Promise<TurnResult> {
     try {
       await runWithModel(agentModel);
     } catch (primaryError) {
-      const fallback = modelRef("agentFallback");
+      const fallback = isLocal ? null : modelRef("agentFallback");
       if (!signal.aborted && text.length === 0 && toolExecutions === 0 && fallback && fallback !== agentModel) {
         console.warn("primary planner model failed before output; retrying with the fallback", { conversationId: conversation.id, error: failureLabel(primaryError) });
         trace.add("fallback.started", "started", { name: fallback, detail: { primaryModel: agentModel, error: failureLabel(primaryError) } });

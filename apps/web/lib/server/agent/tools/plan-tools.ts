@@ -15,7 +15,7 @@ function errorList(v: ValidationResult): string {
 
 export const proposePlanTool = defineTool("propose_plan", {
   description:
-    "Put a plan card in front of the manager. Actions come from list_options (optionId sets source, ETA and cost) or reroute a shipment; call_customer needs forOrderIds. Leave assigneeId empty to use the default person. The server validates every action; on errors fix them and call again. Pass previousRecommendationId to revise an earlier card. After a successful call, write 1-3 sentences explaining the card. Nothing happens until the manager approves.",
+    "Put a plan card in front of the manager. Actions come from list_options (optionId sets source, ETA and cost) or reroute a shipment; call_customer needs forOrderIds; check_stock asks someone to count stock at toLocationId (optional productId, put what to look for in instructions, units 0). Leave assigneeId empty to use the default person. The server validates every action; on errors fix them and call again. Pass previousRecommendationId to revise an earlier card. After a successful call, write 1-3 sentences explaining the card. Nothing happens until the manager approves.",
   step: "Preparing a plan card",
   timeoutMs: 15_000,
   async run(input, t) {
@@ -53,7 +53,7 @@ export const draftCustomerMessageTool = defineTool("draft_customer_message", {
 });
 
 export const draftStaffInstructionTool = defineTool("draft_staff_instruction", {
-  description: "Write the instruction a staff member will receive for one action, in the task message format.",
+  description: "Write the instruction a staff member will receive for one action, in the task message format. For check-inventory requests use action type check_stock with toLocationId set to the location to count (units 0). The draft is only delivered once the manager approves a plan containing it.",
   step: "Writing the instruction",
   async run(input, t) {
     const data = await t.data();

@@ -91,7 +91,7 @@ PK (`location_id`, `product_id`, `date`): `units` (int), `method` (`manual` | `m
 
 **recommendation_revisions**: PK (`recommendation_id`, `revision`): `actions` (jsonb `PlanAction[]`), `impact` (jsonb: per order `{orderId, before, after, lateByHours, short}`, totals `{saved, lost, cost, unitsMoved}`), `rationale` (text from the agent), `customer_calls` (jsonb), `edited_by`, `created_at`.
 
-`PlanAction` = `{ id, type: "transfer" | "buy" | "expedite" | "reroute" | "reallocate" | "delay_order" | "split_order" | "call_customer", optionId?, shipmentId?, productId, units, fromLocationId?, supplierId?, toLocationId, forOrderIds: string[], eta, cost, assigneeId?, instructions? }`.
+`PlanAction` = `{ id, type: "transfer" | "buy" | "expedite" | "reroute" | "reallocate" | "delay_order" | "split_order" | "call_customer" | "check_stock", optionId?, shipmentId?, productId, units, fromLocationId?, supplierId?, toLocationId, forOrderIds: string[], eta, cost, assigneeId?, instructions? }`.
 
 **tasks**: `id` (`T-001` sequence), `recommendation_id`, `action_id`, `assignee_id`, `title`, `instructions` (text, the full message), `due_at` (text), `status` (`sent` | `acknowledged` | `in_progress` | `done` | `blocked` | `cancelled`), `blocked_reason`, `updated_at`, `created_at`.
 

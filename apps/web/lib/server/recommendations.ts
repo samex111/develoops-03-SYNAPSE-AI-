@@ -52,7 +52,7 @@ export function asInputs(actions: PlanAction[]): PlanActionInput[] {
   return actions.map(a => ({
     id: a.id, type: a.type, optionId: a.optionId, shipmentId: a.shipmentId, productId: a.productId, units: a.units,
     fromLocationId: a.fromLocationId, toLocationId: a.toLocationId, forOrderIds: a.forOrderIds, assigneeId: a.assigneeId, instructions: a.instructions,
-    eta: a.type === "call_customer" || a.type === "delay_order" || a.type === "split_order" ? a.eta : null,
+    eta: a.type === "call_customer" || a.type === "check_stock" || a.type === "delay_order" || a.type === "split_order" ? a.eta : null,
   }));
 }
 

@@ -163,7 +163,9 @@ export type ActionType =
   | "reallocate"
   | "delay_order"
   | "split_order"
-  | "call_customer";
+  | "call_customer"
+  /** Ask someone to count and report stock at a location; moves nothing and costs nothing. */
+  | "check_stock";
 
 /** One step of a plan, as stored on a recommendation revision. */
 export interface PlanAction {

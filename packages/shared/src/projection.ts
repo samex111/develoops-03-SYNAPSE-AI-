@@ -33,7 +33,7 @@ export function actionArrivals(data: OpsData, actions: PlanAction[]): Arrival[] 
   const out: Arrival[] = [];
   const start = `${data.settings.horizonStart}T00:00`;
   for (const action of actions) {
-    if (action.units <= 0 || action.type === "call_customer" || action.type === "delay_order" || action.type === "split_order") continue;
+    if (action.units <= 0 || action.type === "call_customer" || action.type === "check_stock" || action.type === "delay_order" || action.type === "split_order") continue;
     out.push({ id: action.id, locationId: action.toLocationId, productId: action.productId, units: action.units, eta: action.eta, source: action.fromLocationId ?? action.supplierId ?? "" });
     if ((action.type === "transfer" || action.type === "reallocate") && action.fromLocationId) {
       out.push({ id: action.id + ":out", locationId: action.fromLocationId, productId: action.productId, units: -action.units, eta: start, source: action.fromLocationId });

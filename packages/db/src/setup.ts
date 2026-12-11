@@ -1,5 +1,5 @@
 import { getDb, localDataDir, migrateDb } from "./client.ts";
-import { isSeeded, writeSeed } from "./seed/index.ts";
+import { isSeeded, seedProfileFromEnv, writeSeed } from "./seed/index.ts";
 
 async function main() {
   const db = await getDb();
@@ -7,7 +7,7 @@ async function main() {
   console.log(process.env.DATABASE_URL ? "Migrated Postgres at DATABASE_URL." : "Migrated local PGlite at " + localDataDir());
   if (await isSeeded(db)) console.log("Already seeded.");
   else {
-    await writeSeed(db);
+    await writeSeed(db, { profile: seedProfileFromEnv() });
     console.log("Seeded the demo scenario.");
   }
   process.exit(0);

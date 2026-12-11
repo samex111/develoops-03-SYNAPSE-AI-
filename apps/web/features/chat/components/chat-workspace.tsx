@@ -194,6 +194,7 @@ export function ChatWorkspace({ conversationId }: { conversationId: string }) {
           }}
           placeholder="Ask about the disruption…"
           modelLabel={config.data?.modelLabel ?? null}
+          models={config.data?.models}
         />
       </div>
     </div>

@@ -47,6 +47,7 @@ export const ACTION_ROLES: Record<ActionType, EmployeeRole[]> = {
   delay_order: ["shop_staff", "manager"],
   split_order: ["shop_staff", "manager"],
   call_customer: ["shop_staff", "manager"],
+  check_stock: ["warehouse_supervisor", "shop_staff", "manager"],
 };
 
 /**
@@ -70,6 +71,10 @@ export function defaultAssignee(data: OpsData, action: Pick<PlanAction, "type" |
       const driver = onShift.find(e => e.id === vehicle?.driverEmployeeId);
       return driver ?? pick("driver");
     }
+    case "check_stock": {
+      const kind = data.locations.find(l => l.id === action.toLocationId)?.kind;
+      return kind === "warehouse" ? pick("warehouse_supervisor", action.toLocationId) : pick("shop_staff", action.toLocationId);
+    }
     default:
       return pick("shop_staff", action.toLocationId);
   }
@@ -88,13 +93,13 @@ export function fillAction(data: OpsData, input: PlanActionInput, index: number)
     optionId: option?.id ?? input.optionId ?? null,
     shipmentId: option?.shipmentId ?? shipment?.id ?? input.shipmentId ?? null,
     productId: option?.productId ?? shipment?.productId ?? input.productId ?? order?.productId ?? "",
-    units: type === "call_customer" ? 0 : units,
+    units: type === "call_customer" || type === "check_stock" ? 0 : units,
     fromLocationId: option?.sourceLocationId ?? shipment?.sourceLocationId ?? input.fromLocationId ?? null,
     supplierId: option?.supplierId ?? shipment?.supplierId ?? null,
     toLocationId: input.toLocationId,
     forOrderIds: [...new Set(input.forOrderIds)],
     eta: option?.eta ?? input.eta ?? shipment?.eta ?? order?.due ?? `${data.settings.horizonStart}T00:00`,
-    cost: option && type !== "call_customer" ? units * option.costPerUnit : 0,
+    cost: option && type !== "call_customer" && type !== "check_stock" ? units * option.costPerUnit : 0,
     assigneeId: input.assigneeId ?? null,
     instructions: input.instructions ?? null,
   };
@@ -121,12 +126,14 @@ export function validateActions(data: OpsData, inputs: PlanActionInput[]): Valid
     for (const id of a.forOrderIds) {
       const order = orders.get(id);
       if (!order) err(a, "forOrderIds", `No order ${id}.`);
-      else if (a.type !== "call_customer" && order.productId !== a.productId) err(a, "forOrderIds", `${id} is for a different product.`);
+      else if (a.type !== "call_customer" && a.type !== "check_stock" && order.productId !== a.productId) err(a, "forOrderIds", `${id} is for a different product.`);
     }
     if (!data.locations.some(l => l.id === a.toLocationId)) err(a, "toLocationId", `No location ${a.toLocationId}.`);
 
     if (a.type === "call_customer" || a.type === "delay_order" || a.type === "split_order") {
       if (!a.forOrderIds.length) err(a, "forOrderIds", "Pick the order this is about.");
+    } else if (a.type === "check_stock") {
+      if (a.productId && !data.products.some(p => p.id === a.productId)) err(a, "productId", `No product ${a.productId}.`);
     } else {
       if (!Number.isInteger(a.units) || a.units < 1) err(a, "units", "Enter a whole number of units, at least 1.");
       const option = a.optionId ? data.options.find(o => o.id === a.optionId) : undefined;

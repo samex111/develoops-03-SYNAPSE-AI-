@@ -15,6 +15,8 @@ export interface SendMessageInput {
   content: string;
   /** Set when the message answers a clarification card. */
   cardId?: string;
+  /** The composer's model choice. */
+  model?: "cloud" | "local";
 }
 
 export async function streamChatMessage(input: SendMessageInput, onEvent: (event: ChatEvent) => void, signal: AbortSignal): Promise<void> {
@@ -22,7 +24,7 @@ export async function streamChatMessage(input: SendMessageInput, onEvent: (event
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
-    body: JSON.stringify({ content: input.content, ...(input.cardId ? { cardId: input.cardId } : {}) }),
+    body: JSON.stringify({ content: input.content, ...(input.cardId ? { cardId: input.cardId } : {}), ...(input.model ? { model: input.model } : {}) }),
     signal,
   }).catch((cause: unknown) => {
     if (cause instanceof DOMException && cause.name === "AbortError") throw cause;

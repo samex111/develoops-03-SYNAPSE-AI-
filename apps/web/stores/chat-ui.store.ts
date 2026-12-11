@@ -13,6 +13,9 @@ export interface PendingMessage {
 interface ChatUiStore {
   drafts: Record<string, string>;
   pending: Record<string, PendingMessage>;
+  /** The model picked in the composer; every message is sent to it. */
+  model: "cloud" | "local";
+  setModel: (model: "cloud" | "local") => void;
   setDraft: (key: string, text: string) => void;
   queuePendingMessage: (conversationId: string, message: PendingMessage) => void;
   takePendingMessage: (conversationId: string) => PendingMessage | null;
@@ -21,6 +24,8 @@ interface ChatUiStore {
 export const useChatUi = create<ChatUiStore>()((set, get) => ({
   drafts: {},
   pending: {},
+  model: "cloud",
+  setModel: model => set({ model }),
   setDraft: (key, text) => set(s => ({ drafts: { ...s.drafts, [key]: text } })),
   queuePendingMessage: (id, message) => set(s => ({ pending: { ...s.pending, [id]: message } })),
   takePendingMessage: id => {

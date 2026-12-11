@@ -21,7 +21,6 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { useAppUi } from "@/stores/app-ui.store";
 import { cn } from "@/lib/utils/cn";
 import { formatTimeAgoShort } from "@/lib/utils/format-time";
-import { DisruptionCard } from "./disruption-card";
 import { MORE_NAV, PRIMARY_NAV, isActivePath } from "./navigation";
 import { SidebarNavItem } from "./sidebar-nav-item";
 import { UserMenu } from "./user-menu";
@@ -59,7 +58,6 @@ export function AppSidebar({ collapsed, onNavigate }: { collapsed: boolean; onNa
 
       {workspace ? <ChatSection collapsed={collapsed} onNavigate={onNavigate} /> : <div className="flex-1" />}
 
-      {workspace && !collapsed ? <DisruptionCard className="mx-2 mb-2" onNavigate={onNavigate} /> : null}
       <div className="mx-2 border-b border-sidebar-border" />
       <div className={cn("mt-auto transition-[padding] duration-300", collapsed ? "flex justify-center p-1 py-2" : "p-2")}>
         <UserMenu collapsed={collapsed} />

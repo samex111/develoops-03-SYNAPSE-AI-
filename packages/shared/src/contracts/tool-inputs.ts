@@ -13,7 +13,7 @@ const limit = z.number().int().min(1).max(50).optional();
 const strategy = z.enum(STRATEGY_IDS);
 const tier = z.enum(["strategic", "key", "standard"]);
 const role = z.enum(["manager", "purchasing", "warehouse_supervisor", "driver", "shop_staff"]);
-const actionType = z.enum(["transfer", "buy", "expedite", "reroute", "reallocate", "delay_order", "split_order", "call_customer"]);
+const actionType = z.enum(["transfer", "buy", "expedite", "reroute", "reallocate", "delay_order", "split_order", "call_customer", "check_stock"]);
 
 export const planActionInputSchema = z.object({
   type: actionType,

@@ -31,7 +31,7 @@ export function suggestionsFor(board: Board | undefined): string[] {
   return list;
 }
 
-export function NewChatHome({ onStart, modelLabel }: { onStart: (content: string, attachment: ComposerAttachment | null) => Promise<boolean> | boolean; modelLabel?: string | null }) {
+export function NewChatHome({ onStart, modelLabel, models }: { onStart: (content: string, attachment: ComposerAttachment | null) => Promise<boolean> | boolean; modelLabel?: string | null; models?: { id: "cloud" | "local"; label: string }[] }) {
   const employee = useEmployee();
   const first = employee.name.split(" ")[0];
 
@@ -45,7 +45,7 @@ export function NewChatHome({ onStart, modelLabel }: { onStart: (content: string
         <h1 className="relative z-10 mb-6 px-6 text-center text-xl font-normal tracking-tight md:text-[28px]">{first}, what do you want to analyze?</h1>
         <div className="relative mx-auto flex w-full max-w-[660px] flex-col gap-4">
           <div className="w-full px-3">
-            <ChatComposer draftKey={HOME_DRAFT_KEY} onSend={onStart} modelLabel={modelLabel} />
+            <ChatComposer draftKey={HOME_DRAFT_KEY} onSend={onStart} modelLabel={modelLabel} models={models} />
           </div>
           <SuggestedIdeas />
         </div>

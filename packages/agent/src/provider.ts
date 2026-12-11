@@ -75,6 +75,16 @@ export class AiSdkProvider implements AiProvider {
     this.rateLimitMaxAttempts = deps.rateLimitMaxAttempts;
   }
 
+  /**
+   * Deadlines for one request. A model on this PC (gateway "ollama") is far slower than a hosted one,
+   * so it gets its own, set by OLLAMA_STEP_TIMEOUT_MS / OLLAMA_FIRST_TOKEN_TIMEOUT_MS (default 5 / 4 minutes).
+   */
+  private timeoutsFor(req: CompletionRequest): ReturnType<typeof timeoutsForProfile> {
+    if (!req.model.startsWith('ollama:')) return this.timeouts;
+    const ms = (name: string, fallback: number) => (Number(process.env[name]) > 0 ? Number(process.env[name]) : fallback);
+    return { stepTimeoutMs: ms('OLLAMA_STEP_TIMEOUT_MS', 300_000), firstTokenTimeoutMs: ms('OLLAMA_FIRST_TOKEN_TIMEOUT_MS', 240_000) };
+  }
+
   /** Runs `fn` with the rate limiter (429 retry) when one is configured, otherwise directly. */
   private async withLimiter<T>(req: CompletionRequest, fn: () => Promise<T>): Promise<T> {
     if (!this.limiter) return fn();
@@ -92,7 +102,7 @@ export class AiSdkProvider implements AiProvider {
   async complete(req: CompletionRequest): Promise<CompletionResult> {
     const model = this.resolveModel(req);
     const messages = await toModelMessages(req.messages, req.model, this.modelSpec);
-    const abort = createAbortScope(req.signal, this.timeouts.stepTimeoutMs);
+    const abort = createAbortScope(req.signal, this.timeoutsFor(req).stepTimeoutMs);
     try {
       let result: Awaited<ReturnType<typeof generateText>>;
       try {
@@ -150,7 +160,7 @@ export class AiSdkProvider implements AiProvider {
       if (this.limiter) {
         await this.limiter.acquire(gateway, this.sleep, req.signal);
       }
-      const abort = createAbortScope(req.signal, this.timeouts.stepTimeoutMs);
+      const abort = createAbortScope(req.signal, this.timeoutsFor(req).stepTimeoutMs);
       let receivedText = false;
       let firstTextTimer: NodeJS.Timeout | undefined;
       // The SDK reports a failed stream (a 429, a 5xx, a gateway error) through onError and then ends
@@ -180,7 +190,7 @@ export class AiSdkProvider implements AiProvider {
 
         firstTextTimer = setTimeout(() => {
           if (!receivedText) abort.abort(new Error('AI model did not produce its first text before the deadline'));
-        }, this.timeouts.firstTokenTimeoutMs);
+        }, this.timeoutsFor(req).firstTokenTimeoutMs);
         firstTextTimer.unref();
 
         // Yield text and reasoning deltas as they arrive. Reasoning counts as output: the model is

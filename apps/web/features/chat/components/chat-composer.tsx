@@ -8,7 +8,7 @@ import { ArrowUpIcon, ChevronDownIcon, FileSpreadsheetIcon, PlusIcon, SquareIcon
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { LogoMark } from "@/components/brand/logo-mark";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils/cn";
 import { useChatUi } from "@/stores/chat-ui.store";
@@ -32,6 +32,7 @@ export function ChatComposer({
   isStreaming = false,
   placeholder = "Ask about the disruption…",
   modelLabel,
+  models,
   autoFocus,
   className,
 }: {
@@ -41,11 +42,17 @@ export function ChatComposer({
   isStreaming?: boolean;
   placeholder?: string;
   modelLabel?: string | null;
+  /** The models to choose from; with fewer than two the label is plain text. */
+  models?: { id: "cloud" | "local"; label: string }[];
   autoFocus?: boolean;
   className?: string;
 }) {
   const draft = useChatUi(s => s.drafts[draftKey] ?? "");
   const setDraft = useChatUi(s => s.setDraft);
+  const chosen = useChatUi(s => s.model);
+  const setModel = useChatUi(s => s.setModel);
+  const choices = models ?? [];
+  const selected = choices.find(m => m.id === chosen) ?? choices[0];
   const [attachment, setAttachment] = useState<ComposerAttachment | null>(null);
   const [sending, setSending] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -116,11 +123,34 @@ export function ChatComposer({
         className="block max-h-[200px] min-h-[64px] w-full resize-none overscroll-contain bg-transparent px-3 pt-3 pb-2 text-sm leading-6 text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
       />
       <div className="flex w-full items-center gap-2 px-3 pb-3 text-sm text-muted-foreground">
-        <span className="flex min-w-0 items-center gap-1.5 text-[13px]" data-testid="model-label">
-          <LogoMark size={14} />
-          <span className="truncate">{modelLabel ?? "Agent"}</span>
-          <ChevronDownIcon className="size-3.5 shrink-0" aria-hidden />
-        </span>
+        {choices.length > 1 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md py-1 pr-1 text-[13px] outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              data-testid="model-label"
+              aria-label="Choose model"
+            >
+              <LogoMark size={14} />
+              <span className="truncate">{selected?.label ?? modelLabel ?? "Agent"}</span>
+              <ChevronDownIcon className="size-3.5 shrink-0" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" className="min-w-56">
+              <DropdownMenuRadioGroup value={selected?.id} onValueChange={value => setModel(value as "cloud" | "local")}>
+                {choices.map(m => (
+                  <DropdownMenuRadioItem key={m.id} value={m.id}>
+                    {m.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <span className="flex min-w-0 items-center gap-1.5 text-[13px]" data-testid="model-label">
+            <LogoMark size={14} />
+            <span className="truncate">{modelLabel ?? "Agent"}</span>
+            <ChevronDownIcon className="size-3.5 shrink-0" aria-hidden />
+          </span>
+        )}
         <input ref={fileInput} type="file" accept=".csv,text/csv" hidden onChange={e => void addFile(e.target.files?.[0]).finally(() => (e.target.value = ""))} />
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <DropdownMenu>

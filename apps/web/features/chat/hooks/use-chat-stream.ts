@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import type { ChatEvent } from "@sto/shared/browser";
 import { ApiError, messageOf } from "@/lib/api/api-error";
 import { streamChatMessage } from "@/lib/streaming/chat-stream";
+import { useChatUi } from "@/stores/chat-ui.store";
 import { boardKeys } from "@/features/brief/api/board.api";
 import { chatKeys, stopReply } from "../api/chat.api";
 import { emptyMessage, type DisplayMessage } from "../types";
@@ -148,7 +149,7 @@ export function useChatStream(conversationId: string, opts: { onUiEvent?: (event
       dispatch({ type: "start", content: text, cardId });
       let accepted = false;
       try {
-        await streamChatMessage({ conversationId, content: text, cardId }, handleEvent, controller.signal);
+        await streamChatMessage({ conversationId, content: text, cardId, model: useChatUi.getState().model }, handleEvent, controller.signal);
         flush();
         accepted = !streamError.current;
       } catch (error) {

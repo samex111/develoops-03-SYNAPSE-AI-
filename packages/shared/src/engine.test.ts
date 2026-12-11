@@ -130,3 +130,15 @@ describe("edit validation", () => {
     expect(r.actions[0]!.assigneeId).toBe("E-IMRAN");
   });
 });
+
+describe("check_stock action", () => {
+  it("needs no option, units or orders, costs nothing and picks the warehouse supervisor", () => {
+    const d = seedOpsData();
+    const warehouse = d.locations.find(l => l.kind === "warehouse")!;
+    const r = validateActions(d, [{ type: "check_stock", units: 0, toLocationId: warehouse.id, forOrderIds: [], instructions: "Count USB-C cables" }]);
+    expect(r.errors).toEqual([]);
+    expect(r.totals).toMatchObject({ cost: 0, unitsMoved: 0 });
+    const person = d.employees.find(e => e.id === r.actions[0]!.assigneeId);
+    expect(person?.role).toBe("warehouse_supervisor");
+  });
+});

@@ -13,6 +13,7 @@ export const ACTION_KIND_LABEL: Record<PlanAction["type"], string> = {
   delay_order: "Reschedule",
   split_order: "Split order",
   call_customer: "Call customer",
+  check_stock: "Check stock",
 };
 
 export interface ContactInfo {
@@ -71,6 +72,12 @@ export function actionInstruction(ctx: MessageContext, a: PlanAction): string {
     lines.push("Record the answer in the task.");
     return lines.join("\n");
   }
+  if (a.type === "check_stock") {
+    lines.push(`Count the stock at ${n.location(a.toLocationId)}${a.productId ? ` for ${productText}` : ""} and report on hand, reserved and anything damaged or missing.`);
+    if (a.instructions) lines.push(`Note: ${a.instructions}`);
+    lines.push("Record the counts in the task.");
+    return lines.join("\n");
+  }
   if (a.type === "reroute") {
     const shipment = ctx.data.shipments.find(s => s.id === a.shipmentId);
     const vehicle = ctx.data.vehicles.find(v => v.id === shipment?.vehicleId);
@@ -97,6 +104,10 @@ export function taskTitle(ctx: MessageContext, a: PlanAction): string {
   if (a.type === "call_customer") {
     const order = ctx.data.orders.find(o => o.id === a.forOrderIds[0]);
     return `Call ${ctx.contacts.get(order?.customerId ?? "")?.name ?? order?.customerId ?? "customer"} about ${a.forOrderIds.join(", ")}`;
+  }
+  if (a.type === "check_stock") {
+    const what = n.product(a.productId)?.name;
+    return `Check stock${what ? ` of ${what}` : ""} at ${n.location(a.toLocationId)}`;
   }
   const product = n.product(a.productId)?.name ?? a.productId;
   return `${ACTION_KIND_LABEL[a.type]} ${a.units} × ${product} → ${n.location(a.toLocationId)}`;
